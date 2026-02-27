@@ -1,0 +1,80 @@
+# ─── Hindi NLP Platform Settings ─────────────────────────────────
+
+paths:
+  wiki_dump: "hiwiki-20260201-pages-articles-multistream.xml"
+  data_dir: "data"
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  tokenized_dir: "data/tokenized"
+  frequencies_dir: "data/frequencies"
+  embeddings_dir: "data/embeddings"
+  models_dir: "data/models"
+  faiss_dir: "data/faiss_index"
+  transliteration_dir: "data/transliteration"
+
+processing:
+  wiki_parser:
+    shard_size: 50000          # sentences per Parquet shard
+    min_sentence_length: 5     # chars
+    max_sentence_length: 500   # chars
+    hindi_ratio_threshold: 0.6 # min Devanagari char ratio
+
+  tokenizer:
+    batch_size: 10000
+    max_workers: 4
+
+  ngrams:
+    min_frequency: 2           # prune n-grams below this
+    pmi_threshold: 2.0         # bigram PMI cutoff
+    max_ngram_n: 3
+
+  stopwords:
+    frequency_percentile: 95   # top N% candidates
+    entropy_threshold: 0.3     # contextual relevance cutoff
+
+  embeddings:
+    word_model: "ai4bharat/indic-bert"
+    sentence_model: "sentence-transformers/LaBSE"
+    batch_size: 64
+    max_seq_length: 128
+    quantize: false            # INT8 quantization
+
+  deduplication:
+    minhash_threshold: 0.8
+    minhash_num_perm: 128
+    faiss_similarity_threshold: 0.95
+
+models:
+  pos_tagger:
+    base_model: "xlm-roberta-base"
+    epochs: 5
+    learning_rate: 2.0e-5
+    batch_size: 16
+
+  ner:
+    base_model: "xlm-roberta-base"
+    epochs: 5
+    learning_rate: 2.0e-5
+    batch_size: 16
+
+  sentiment:
+    base_model: "ai4bharat/indic-bert"
+    epochs: 3
+    learning_rate: 3.0e-5
+    num_labels: 3
+
+  text_classifier:
+    base_model: "ai4bharat/indic-bert"
+    epochs: 3
+    categories: ["news", "sports", "entertainment", "science", "politics"]
+
+  lang_identifier:
+    ngram_range: [1, 4]
+    max_features: 50000
+
+api:
+  host: "0.0.0.0"
+  port: 8000
+
+dashboard:
+  port: 8501

@@ -1,0 +1,90 @@
+# ─── Agent & LLM Configuration ──────────────────────────────────
+
+llm:
+  default_provider: "${LLM_PROVIDER:gemini}"
+  default_model: "${LLM_MODEL:gemini-2.0-flash}"
+  temperature: 0.3
+  max_tokens: 4096
+  retry:
+    max_retries: 3
+    backoff_factor: 2.0
+    retry_on: ["rate_limit", "timeout", "server_error"]
+
+prompts:
+  corpus_cleaning: |
+    You are a Hindi text quality filter. Analyze the following batch of sentences.
+    For each sentence, respond with a JSON object:
+    {"index": <int>, "keep": <bool>, "cleaned": "<cleaned text or empty>", "reason": "<why filtered>"}
+    Rules:
+    - Remove if less than 60% Devanagari characters
+    - Fix common encoding issues (mojibake patterns)
+    - Remove boilerplate (navigation text, copyright, wiki markup remnants)
+    - Keep only meaningful Hindi prose sentences
+
+  synthetic_generation: |
+    Generate {count} diverse Hindi sentences about "{topic}".
+    Requirements:
+    - Natural, grammatically correct Hindi
+    - Varying sentence lengths (5-30 words)
+    - Mix of simple and complex structures
+    - Use common vocabulary appropriate for the topic
+    Return as a JSON array of strings.
+
+  pos_tagging: |
+    Tag each word in this Hindi sentence with its Part-of-Speech.
+    Use the BIS tagset: NN, NST, PRP, DEM, VM, VAUX, JJ, RB, PSP, RP, CC, INJ, QF, QC, QO, RDP, NEG, SYM, PUNCT, UNK.
+    Return JSON: {{"tokens": [{{"word": "...", "pos": "...", "confidence": 0.0-1.0}}]}}
+    Sentence: {sentence}
+
+  ner_extraction: |
+    Extract named entities from this Hindi sentence using BIO tagging.
+    Entity types: PER (person), LOC (location), ORG (organization), MISC (miscellaneous).
+    Return JSON: {{"tokens": [{{"word": "...", "tag": "B-PER/I-PER/O/...", "confidence": 0.0-1.0}}]}}
+    Sentence: {sentence}
+
+  sentiment_generation: |
+    Generate {count} Hindi sentences with {sentiment} sentiment about {domain}.
+    Return as JSON array: [{{"text": "...", "sentiment": "{sentiment}", "domain": "{domain}"}}]
+
+  morphology_analysis: |
+    Analyze the morphemes of this Hindi word: "{word}"
+    Return JSON: {{
+      "word": "...",
+      "root": "...",
+      "morphemes": [{{"form": "...", "meaning": "...", "category": "prefix/suffix/root/inflection"}}],
+      "pos": "...",
+      "gender": "...",
+      "number": "...",
+      "case": "..."
+    }}
+
+  stopword_generation: |
+    List common Hindi stop words including:
+    - Pronouns (personal, demonstrative, relative)
+    - Postpositions
+    - Conjunctions
+    - Auxiliary verbs
+    - Discourse markers
+    - Common adverbs
+    Return as JSON array of strings with category labels.
+
+  transliteration: |
+    Transliterate the following {direction}:
+    Input: "{text}"
+    Return JSON: {{"input": "...", "output": "...", "phonetic_notes": "..."}}
+
+agents:
+  corpus_builder:
+    name: "Corpus Builder Agent"
+    description: "Manages raw corpus extraction, cleaning, and augmentation"
+    max_iterations: 10
+
+  training_manager:
+    name: "Training Manager Agent"
+    description: "Orchestrates model training, evaluation, and checkpoint selection"
+    max_iterations: 15
+
+  evaluator:
+    name: "Evaluation Agent"
+    description: "Runs benchmarks and generates performance reports"
+    max_iterations: 5

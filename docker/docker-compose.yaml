@@ -1,0 +1,45 @@
+version: "3.9"
+
+services:
+  pipeline:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    volumes:
+      - ../data:/app/data
+      - ../config:/app/config
+    env_file: ../.env
+    command: python scripts/run_pipeline.py --sample-size 500
+
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - ../data:/app/data
+    env_file: ../.env
+    command: python scripts/serve_api.py
+
+  dashboard:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    ports:
+      - "8501:8501"
+    volumes:
+      - ../data:/app/data
+    env_file: ../.env
+    command: python scripts/launch_demo.py --app dashboard --port 8501
+
+  pos-ner-demo:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    ports:
+      - "8502:8502"
+    volumes:
+      - ../data:/app/data
+    env_file: ../.env
+    command: python scripts/launch_demo.py --app pos_ner --port 8502
